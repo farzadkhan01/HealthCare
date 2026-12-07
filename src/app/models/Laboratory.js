@@ -1,0 +1,34 @@
+import mongoose from "mongoose";
+
+const LaboratorySchema = new mongoose.Schema(
+  {
+    user: {
+      value: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      unique: true,
+      required: [true, "Please provide userId"],
+    },
+    name: {
+      type: String,
+      requried: [true, "Please provide Laboratory name"],
+      trim: true,
+    },
+    address: {
+      type: String,
+      required: [true, "Please provide laboratory address"],
+    },
+    verificationStatus: {
+      type: String,
+      enum: {
+        values: ["pending", "approved", "rejected"],
+        message: "Please provide correct verification status",
+      },
+    },
+  },
+  {
+    timestamps: true,
+  },
+);
+
+const Laboratory = mongoose.model("Laboratory", LaboratorySchema);
+export default Laboratory;
