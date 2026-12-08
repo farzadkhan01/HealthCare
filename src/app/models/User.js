@@ -30,7 +30,7 @@ const UserSchema = new mongoose.Schema(
         message:
           "Role must be patient, hospital, professional, laboratory or admin",
       },
-      require: true,
+      required: true,
     },
   },
   {
