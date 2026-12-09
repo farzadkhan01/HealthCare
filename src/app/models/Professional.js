@@ -17,7 +17,7 @@ const ProfessionalSchema = new mongoose.Schema({
   },
   services: [
     {
-      service: mongoose.Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "Service",
       unique: true,
       required: [true, "Please provide serviceId"],
@@ -29,6 +29,7 @@ const ProfessionalSchema = new mongoose.Schema({
       values: ["pending", "approved", "rejected"],
       message: "Please provide correct verification status",
     },
+    default: "pending",
   },
 });
 
