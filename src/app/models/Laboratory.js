@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 const LaboratorySchema = new mongoose.Schema(
   {
     user: {
-      value: mongoose.Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       unique: true,
       required: [true, "Please provide userId"],
