@@ -33,5 +33,7 @@ const ProfessionalSchema = new mongoose.Schema({
   },
 });
 
-const Professional = mongoose.model("Professional", ProfessionalSchema);
+const Professional =
+  mongoose.models.Professional ||
+  mongoose.model("Professional", ProfessionalSchema);
 export default Professional;

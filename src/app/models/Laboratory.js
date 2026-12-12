@@ -30,5 +30,6 @@ const LaboratorySchema = new mongoose.Schema(
   },
 );
 
-const Laboratory = mongoose.model("Laboratory", LaboratorySchema);
+const Laboratory =
+  mongoose.models.Laboratory || mongoose.model("Laboratory", LaboratorySchema);
 export default Laboratory;

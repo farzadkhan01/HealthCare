@@ -10,7 +10,7 @@ const ReviewSchema = new mongoose.Schema(
     professional: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Professional",
-      required: [true, "Please provide profesional's id"],
+      required: [true, "Please provide professional's id"],
     },
     booking: {
       type: mongoose.Schema.Types.ObjectId,
@@ -31,5 +31,5 @@ const ReviewSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const Review = mongoose.model("Review", ReviewSchema);
+const Review = mongoose.models.Review || mongoose.model("Review", ReviewSchema);
 export default Review;
