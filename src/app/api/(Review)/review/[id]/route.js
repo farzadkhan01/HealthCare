@@ -40,26 +40,43 @@ export const GET = apiHandler(async (_, { params }) => {
 
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const body = await req.json();
+  const { rating, comment } = await req.json();
 
-  const review = await populateReview(
-    Review.findByIdAndUpdate(id, body, {
-      new: true,
-      runValidators: true,
-    }),
-  );
+  const updateData = {};
 
-  if (!review) {
+  if (rating !== undefined) updateData.rating = rating;
+  if (comment !== undefined) updateData.comment = comment;
+
+  if (Object.keys(updateData).length === 0) {
     return NextResponse.json(
-      { status: "fail", message: "Review not found." },
-      { status: 404 },
+      { message: "Please provide rating or comment to update." },
+      { status: 400 },
     );
   }
 
-  return NextResponse.json({
-    status: "success",
-    review,
+  const review = await Review.findByIdAndUpdate(id, updateData, {
+    new: true,
+    runValidators: true,
   });
+
+  if (!review) {
+    return NextResponse.json({ message: "Review not found." }, { status: 404 });
+  }
+
+  await review.populate([
+    { path: "patient", select: "name email" },
+    {
+      path: "professional",
+      select: "qualification experience",
+      populate: [
+        { path: "user", select: "name email" },
+        { path: "services", select: "name category" },
+      ],
+    },
+    { path: "booking" },
+  ]);
+
+  return NextResponse.json({ status: "success", review });
 });
 
 export const DELETE = apiHandler(async (_, { params }) => {

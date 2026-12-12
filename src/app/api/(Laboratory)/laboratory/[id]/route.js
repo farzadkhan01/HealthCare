@@ -2,15 +2,25 @@ import apiHandler from "@/app/libs/apiHandler";
 import { NextResponse } from "next/server";
 import Laboratory from "@/app/models/Laboratory";
 
-async function populateValues(model) {
-  return model.populate([{ path: "user", select: "name email" }]);
+async function populateValues(query) {
+  return query.populate({
+    path: "user",
+    select: "name email",
+  });
 }
 
+// GET single laboratory
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const laboratory = await Laboratory.findById(id);
-  await populateValues(laboratory);
+  const laboratory = await populateValues(Laboratory.findById(id));
+
+  if (!laboratory) {
+    return NextResponse.json(
+      { message: "Laboratory not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
@@ -18,15 +28,29 @@ export const GET = apiHandler(async (_, { params }) => {
   });
 });
 
+// UPDATE laboratory
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const body = await req.json();
+  const { name, address } = await req.json();
 
-  const laboratory = await Laboratory.findByIdAndUpdate(id, body, {
-    new: true,
-    runValidators: true,
-  });
-  await populateValues(laboratory);
+  const updateData = {};
+
+  if (name !== undefined) updateData.name = name;
+  if (address !== undefined) updateData.address = address;
+
+  const laboratory = await populateValues(
+    Laboratory.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    }),
+  );
+
+  if (!laboratory) {
+    return NextResponse.json(
+      { message: "Laboratory not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
@@ -34,12 +58,21 @@ export const PATCH = apiHandler(async (req, { params }) => {
   });
 });
 
+// DELETE laboratory
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  await Laboratory.findByIdAndDelete(id);
+  const laboratory = await Laboratory.findByIdAndDelete(id);
+
+  if (!laboratory) {
+    return NextResponse.json(
+      { message: "Laboratory not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
+    message: "Laboratory deleted successfully.",
   });
 });

@@ -9,6 +9,7 @@ export const GET = apiHandler(async () => {
 
   return NextResponse.json({
     status: "success",
+    results: laboratories.length,
     laboratories,
   });
 });

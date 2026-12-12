@@ -3,20 +3,31 @@ import apiHandler from "@/app/libs/apiHandler";
 import Booking from "@/app/models/Booking";
 
 export const POST = apiHandler(async (req) => {
-  const body = await req.json();
+  const {
+    patient,
+    professional,
+    hospital,
+    laboratory,
+    service,
+    bookingDate,
+    address,
+  } = await req.json();
 
-  const booking = await Booking.create(body);
+  const booking = await Booking.create({
+    patient,
+    professional,
+    hospital,
+    laboratory,
+    service,
+    bookingDate,
+    address,
+  });
+
   await booking.populate([
-    {
-      path: "patient",
-      populate: {
-        path: "user",
-        select: "name email",
-      },
-    },
+    { path: "patient", select: "name email" },
     {
       path: "professional",
-      select: "qualification experience verification status",
+      select: "qualification experience verificationStatus",
       populate: {
         path: "user",
         select: "name email",
@@ -27,8 +38,11 @@ export const POST = apiHandler(async (req) => {
     { path: "service", select: "name category" },
   ]);
 
-  return NextResponse.json({
-    status: "success",
-    booking,
-  });
+  return NextResponse.json(
+    {
+      status: "success",
+      booking,
+    },
+    { status: 201 },
+  );
 });

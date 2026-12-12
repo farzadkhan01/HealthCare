@@ -10,7 +10,7 @@ const LaboratorySchema = new mongoose.Schema(
     },
     name: {
       type: String,
-      requried: [true, "Please provide Laboratory name"],
+      required: [true, "Please provide Laboratory name"],
       trim: true,
     },
     address: {

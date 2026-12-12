@@ -16,10 +16,23 @@ export const GET = apiHandler(async (req, { params }) => {
 });
 
 export const PATCH = apiHandler(async (req, { params }) => {
-  const body = await req.json();
+  const { name, email, phone } = await req.json();
+
+  const updateData = {
+    name,
+    email,
+    phone,
+  };
+
+  Object.keys(updateData).forEach((key) => {
+    if (Object[key] === undefined) {
+      delete updateData[key];
+    }
+  });
+
   const { id } = await params;
 
-  const updatedUser = await User.findByIdAndUpdate({ _id: id }, body, {
+  const updatedUser = await User.findByIdAndUpdate({ _id: id }, updateData, {
     new: true,
     runValidators: true,
   });

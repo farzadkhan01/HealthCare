@@ -2,15 +2,25 @@ import apiHandler from "@/app/libs/apiHandler";
 import { NextResponse } from "next/server";
 import Hospital from "@/app/models/Hospital";
 
-async function populateValues(model) {
-  return model.populate([{ path: "user", select: "name email" }]);
+async function populateValues(query) {
+  return query.populate({
+    path: "user",
+    select: "name email",
+  });
 }
 
+// GET single hospital
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const hospital = await Hospital.findById(id);
-  await populateValues(hospital);
+  const hospital = await populateValues(Hospital.findById(id));
+
+  if (!hospital) {
+    return NextResponse.json(
+      { message: "Hospital not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
@@ -18,15 +28,29 @@ export const GET = apiHandler(async (_, { params }) => {
   });
 });
 
+// UPDATE hospital
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const body = await req.json();
+  const { name, address } = await req.json();
 
-  const hospital = await Hospital.findByIdAndUpdate(id, body, {
-    new: true,
-    runValidators: true,
-  });
-  await populateValues(hospital);
+  const updateData = {};
+
+  if (name !== undefined) updateData.name = name;
+  if (address !== undefined) updateData.address = address;
+
+  const hospital = await populateValues(
+    Hospital.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    }),
+  );
+
+  if (!hospital) {
+    return NextResponse.json(
+      { message: "Hospital not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
@@ -34,12 +58,21 @@ export const PATCH = apiHandler(async (req, { params }) => {
   });
 });
 
+// DELETE hospital
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  await Hospital.findByIdAndDelete(id);
+  const hospital = await Hospital.findByIdAndDelete(id);
+
+  if (!hospital) {
+    return NextResponse.json(
+      { message: "Hospital not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
+    message: "Hospital deleted successfully.",
   });
 });

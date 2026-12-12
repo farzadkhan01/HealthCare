@@ -1,4 +1,3 @@
-import dbConnect from "@/app/libs/dbConnect";
 import { NextResponse } from "next/server";
 import User from "@/app/models/User";
 import bcrypt from "bcryptjs";
@@ -38,7 +37,13 @@ export const POST = apiHandler(async (req) => {
     {
       status: "success",
       message: "User registered successfully.",
-      user,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      },
     },
     { status: 201 },
   );

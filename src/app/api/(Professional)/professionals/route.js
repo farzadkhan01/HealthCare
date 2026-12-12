@@ -3,15 +3,13 @@ import { NextResponse } from "next/server";
 import Professional from "@/app/models/Professional";
 
 export const GET = apiHandler(async (req) => {
-  const professional = await Professional.find({});
-  if (professional.length === 0)
-    return NextResponse.json({
-      status: "success",
-      message: "Professionals not found!",
-    });
+  const professional = await Professional.find({})
+    .populate({ path: "user", select: "name email" })
+    .populate({ path: "services", select: "name category" });
 
   return NextResponse.json({
     status: "success",
-    professional,
+    results: professional.length,
+    professionals: professional,
   });
 });

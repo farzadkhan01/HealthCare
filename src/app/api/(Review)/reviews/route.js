@@ -16,15 +16,12 @@ const populateReview = (query) =>
     { path: "booking" },
   ]);
 
-export const GET = apiHandler(async (req) => {
-  const review = await populateReview(Review.find({}));
-  if (review.length === 0)
-    return NextResponse.json({
-      message: "Reviews not found!",
-    });
+export const GET = apiHandler(async () => {
+  const reviews = await populateReview(Review.find({}));
 
   return NextResponse.json({
     status: "success",
-    review,
+    results: reviews.length,
+    reviews,
   });
 });

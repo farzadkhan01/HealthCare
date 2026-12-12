@@ -2,18 +2,24 @@ import apiHandler from "@/app/libs/apiHandler";
 import { NextResponse } from "next/server";
 import Professional from "@/app/models/Professional";
 
-async function populateValues(model) {
-  return model.populate([
-    { path: "user", select: "name email" },
-    { path: "services", select: "name category" },
-  ]);
+async function populateValues(query) {
+  return query
+    .populate({ path: "user", select: "name email" })
+    .populate({ path: "services", select: "name category" });
 }
 
+// GET single professional
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const professional = await Professional.findById(id);
-  await populateValues(professional);
+  const professional = await populateValues(Professional.findById(id));
+
+  if (!professional) {
+    return NextResponse.json(
+      { message: "Professional not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
@@ -21,28 +27,54 @@ export const GET = apiHandler(async (_, { params }) => {
   });
 });
 
+// UPDATE professional
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const body = await req.json();
+  const { qualification, experience, services } = await req.json();
 
-  const professionals = await Professional.findByIdAndUpdate(id, body, {
-    new: true,
-    runValidators: true,
-  });
-  await populateValues(professionals);
+  const updateData = {};
+
+  if (qualification !== undefined) updateData.qualification = qualification;
+
+  if (experience !== undefined) updateData.experience = experience;
+
+  if (services !== undefined) updateData.services = services;
+
+  const professional = await populateValues(
+    Professional.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    }),
+  );
+
+  if (!professional) {
+    return NextResponse.json(
+      { message: "Professional not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
-    professionals,
+    professional,
   });
 });
 
+// DELETE professional
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  await Professional.findByIdAndDelete(id);
+  const professional = await Professional.findByIdAndDelete(id);
+
+  if (!professional) {
+    return NextResponse.json(
+      { message: "Professional not found." },
+      { status: 404 },
+    );
+  }
 
   return NextResponse.json({
     status: "success",
+    message: "Professional deleted successfully.",
   });
 });
