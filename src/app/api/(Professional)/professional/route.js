@@ -1,34 +1,28 @@
-import { NextResponse } from "next/server";
 import apiHandler from "@/app/libs/apiHandler";
 import Professional from "@/app/models/Professional";
+import { successResponse, errorResponse } from "@/app/libs/apiResponse";
+import { pickAllowedFields } from "@/app/libs/validators";
 
 export const POST = apiHandler(async (req) => {
-  const { user, qualification, experience, services } = await req.json();
+  const body = await req.json();
 
-  if (!user && !qualification && !experience && !services)
-    return NextResponse.json(
-      {
-        message: "Please define all fields!",
-      },
-      { status: 400 },
-    );
+  const professionalData = pickAllowedFields(body, [
+    "user",
+    "qualification",
+    "experience",
+    "services",
+  ]);
 
-  const updateData = {
-    user,
-    qualification,
-    experience,
-    services,
-  };
+  if (!professionalData.user) {
+    return errorResponse("User ID is required.", 400);
+  }
 
-  const professional = await Professional.create(updateData);
+  const professional = await Professional.create(professionalData);
 
   await professional.populate([
     { path: "user", select: "name email" },
-    { path: "services", select: "name categzory" },
+    { path: "services", select: "name category" },
   ]);
 
-  return NextResponse.json({
-    status: "success",
-    professional,
-  });
+  return successResponse({ professional }, 201);
 });

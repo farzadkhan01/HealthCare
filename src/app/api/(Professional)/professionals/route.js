@@ -1,15 +1,15 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
+import { populateProfessional } from "@/app/libs/professionalQuaries";
 import Professional from "@/app/models/Professional";
+import { successResponse } from "@/app/libs/apiResponse";
 
 export const GET = apiHandler(async (req) => {
-  const professional = await Professional.find({})
-    .populate({ path: "user", select: "name email" })
-    .populate({ path: "services", select: "name category" });
+  const professionals = await populateProfessional(
+    Professional.find({}),
+  ).lean();
 
-  return NextResponse.json({
-    status: "success",
-    results: professional.length,
-    professionals: professional,
+  return successResponse({
+    result: professionals.length,
+    professionals,
   });
 });

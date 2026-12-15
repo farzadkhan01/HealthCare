@@ -16,6 +16,7 @@ const HospitalSchema = new mongoose.Schema(
     address: {
       type: String,
       required: [true, "Please provide hospital location"],
+      trim: true,
     },
     verificationStatus: {
       type: String,

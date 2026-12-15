@@ -1,63 +1,83 @@
 import User from "@/app/models/User";
 import { NextResponse } from "next/server";
 import apiHandler from "@/app/libs/apiHandler";
+import { isValidObjectId } from "@/app/libs/validators";
+import { errorResponse, successResponse } from "@/app/libs/apiResponse";
+import { pickAllowedFields } from "@/app/libs/validators";
 
 export const GET = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const user = await User.findById(id);
 
-  if (!user)
-    return NextResponse.json({ message: "User not found." }, { status: 404 });
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid user ID.", 400);
+  }
 
-  return NextResponse.json({
-    status: "success",
-    user,
-  });
+  const user = await User.findById(id).select("-password").lean();
+
+  if (!user) {
+    return errorResponse("user not found.", 404);
+  }
+
+  return successResponse({ user });
 });
 
 export const PATCH = apiHandler(async (req, { params }) => {
-  const { name, email, phone } = await req.json();
-
-  const updateData = {
-    name,
-    email,
-    phone,
-  };
-
-  Object.keys(updateData).forEach((key) => {
-    if (Object[key] === undefined) {
-      delete updateData[key];
-    }
-  });
-
   const { id } = await params;
 
-  const updatedUser = await User.findByIdAndUpdate({ _id: id }, updateData, {
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid user ID.", 400);
+  }
+
+  const body = await req.json();
+
+  const updateData = pickAllowedFields(body, ["name", "email", "phone"]);
+
+  if (Object.keys(updateData).length === 0) {
+    return errorResponse("No valid fields provided for update", 400);
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(id, updateData, {
     new: true,
     runValidators: true,
-  });
+  }).select("-password");
 
-  if (!updatedUser)
-    return NextResponse.json({ message: "User not found." }, { status: 404 });
+  if (!updatedUser) {
+    return errorResponse("User not found.", 400);
+  }
 
-  return NextResponse.json({
-    status: "success",
-    updatedUser,
-  });
+  return successResponse({ updatedUser });
 });
+
+// export const DELETE = apiHandler(async (req, { params }) => {
+//   const { id } = await params;
+
+//   const deletedUser = await User.findByIdAndDelete({ _id: id });
+
+//   if (!deletedUser)
+//     return NextResponse.json({ message: "User not found." }, { status: 404 });
+
+//   return NextResponse.json(
+//     {
+//       status: "success",
+//     },
+//     { status: 200 },
+//   );
+// });
 
 export const DELETE = apiHandler(async (req, { params }) => {
   const { id } = await params;
 
-  const deletedUser = await User.findByIdAndDelete({ _id: id });
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid user ID.", 400);
+  }
 
-  if (!deletedUser)
-    return NextResponse.json({ message: "User not found." }, { status: 404 });
+  const deletedUser = await User.findByIdAndDelete(id);
 
-  return NextResponse.json(
-    {
-      status: "success",
-    },
-    { status: 200 },
-  );
+  if (!deletedUser) {
+    return errorResponse("User not found.", 404);
+  }
+
+  return successResponse({
+    message: "User deleted successfully.",
+  });
 });

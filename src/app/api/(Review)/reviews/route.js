@@ -1,26 +1,12 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
 import Review from "@/app/models/Review";
-
-const populateReview = (query) =>
-  query.populate([
-    { path: "patient", select: "name email" },
-    {
-      path: "professional",
-      select: "qualification experience user services",
-      populate: [
-        { path: "user", select: "name email" },
-        { path: "services", select: "name category" },
-      ],
-    },
-    { path: "booking" },
-  ]);
+import { successResponse } from "@/app/libs/apiResponse";
+import { populateReview } from "@/app/libs/reviewQueries";
 
 export const GET = apiHandler(async () => {
-  const reviews = await populateReview(Review.find({}));
+  const reviews = await populateReview(Review.find({})).lean();
 
-  return NextResponse.json({
-    status: "success",
+  return successResponse({
     results: reviews.length,
     reviews,
   });

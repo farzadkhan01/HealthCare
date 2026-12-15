@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+
 export function proxy(req) {
-  console.log(req.method, req.nextUrl.pathname);
+  if (process.env.NODE_ENV === "development") {
+    console.log(req.method, req.nextUrl.pathname);
+  }
 
   return NextResponse.next();
 }

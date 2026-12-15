@@ -1,13 +1,11 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
+import { successResponse } from "@/app/libs/apiResponse";
 import Service from "@/app/models/Service";
 
-export const GET = apiHandler(async (req) => {
-  const services = await Service.find({});
-
-  return NextResponse.json({
-    status: "success",
-    results: services.length,
+export const GET = apiHandler(async () => {
+  const services = await Service.find({}).lean();
+  return successResponse({
+    results: services.lenght,
     services,
   });
 });

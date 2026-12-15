@@ -1,24 +1,12 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
 import Booking from "@/app/models/Booking";
+import { successResponse } from "@/app/libs/apiResponse";
+import { populateBooking } from "@/app/libs/bookingQueries";
 
 export const GET = apiHandler(async () => {
-  const bookings = await Booking.find({}).populate([
-    { path: "patient", select: "name email" },
-    {
-      path: "professional",
-      populate: {
-        path: "user",
-        select: "name email",
-      },
-    },
-    { path: "hospital", select: "name address" },
-    { path: "laboratory", select: "name address" },
-    { path: "service", select: "name category" },
-  ]);
+  const bookings = await populateBooking(Booking.find({})).lean();
 
-  return NextResponse.json({
-    status: "success",
+  return successResponse({
     results: bookings.length,
     bookings,
   });

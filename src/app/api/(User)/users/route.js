@@ -1,14 +1,11 @@
-import User from "@/app/models/User";
-import { NextResponse } from "next/server";
 import apiHandler from "@/app/libs/apiHandler";
+import { successResponse } from "@/app/libs/apiResponse";
+import User from "@/app/models/User";
 
-export const GET = apiHandler(async (req) => {
-  const users = await User.find({});
+export const GET = apiHandler(async () => {
+  const users = await User.find({}).select("-password").lean();
 
-  return NextResponse.json({
-    status: "success",
-    data: {
-      users,
-    },
+  return successResponse({
+    data: { users },
   });
 });

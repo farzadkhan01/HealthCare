@@ -1,46 +1,49 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
 import Professional from "@/app/models/Professional";
+import { successResponse, errorResponse } from "@/app/libs/apiResponse";
+import { isValidObjectId, pickAllowedFields } from "@/app/libs/validators";
+import { populateProfessional } from "@/app/libs/professionalQuaries";
 
-async function populateValues(query) {
-  return query
-    .populate({ path: "user", select: "name email" })
-    .populate({ path: "services", select: "name category" });
-}
-
-// GET single professional
+// GET SINGLE PROFESSIONAL
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const professional = await populateValues(Professional.findById(id));
-
-  if (!professional) {
-    return NextResponse.json(
-      { message: "Professional not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid professional ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    professional,
-  });
+  const professional = await populateProfessional(
+    Professional.findById(id),
+  ).lean();
+
+  if (!professional) {
+    return errorResponse("Professional not found.", 404);
+  }
+
+  return successResponse({ professional });
 });
 
-// UPDATE professional
+// UPDATE PROFESSIONAL
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const { qualification, experience, services } = await req.json();
 
-  const updateData = {};
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid professional ID.", 400);
+  }
 
-  if (qualification !== undefined) updateData.qualification = qualification;
+  const body = await req.json();
 
-  if (experience !== undefined) updateData.experience = experience;
+  const updateData = pickAllowedFields(body, [
+    "qualification",
+    "experience",
+    "services",
+  ]);
 
-  if (services !== undefined) updateData.services = services;
+  if (Object.keys(updateData).length === 0) {
+    return errorResponse("No valid fields provided for update.", 400);
+  }
 
-  const professional = await populateValues(
+  const professional = await populateProfessional(
     Professional.findByIdAndUpdate(id, updateData, {
       new: true,
       runValidators: true,
@@ -48,33 +51,27 @@ export const PATCH = apiHandler(async (req, { params }) => {
   );
 
   if (!professional) {
-    return NextResponse.json(
-      { message: "Professional not found." },
-      { status: 404 },
-    );
+    return errorResponse("Professional not found.", 404);
   }
 
-  return NextResponse.json({
-    status: "success",
-    professional,
-  });
+  return successResponse({ professional });
 });
 
-// DELETE professional
+// DELETE PROFESSIONAL
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
+
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid professional ID.", 400);
+  }
 
   const professional = await Professional.findByIdAndDelete(id);
 
   if (!professional) {
-    return NextResponse.json(
-      { message: "Professional not found." },
-      { status: 404 },
-    );
+    return errorResponse("Professional not found.", 404);
   }
 
-  return NextResponse.json({
-    status: "success",
+  return successResponse({
     message: "Professional deleted successfully.",
   });
 });

@@ -1,34 +1,40 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
 import Service from "@/app/models/Service";
+import { successResponse, errorResponse } from "@/app/libs/apiResponse";
+import { isValidObjectId, pickAllowedFields } from "@/app/libs/validators";
 
+// GET SINGLE SERVICE
 export const GET = apiHandler(async (req, { params }) => {
   const { id } = await params;
 
-  const service = await Service.findById(id);
-
-  if (!service) {
-    return NextResponse.json(
-      { message: "Service not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid service ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    service,
-  });
+  const service = await Service.findById(id).lean();
+
+  if (!service) {
+    return errorResponse("Service not found.", 404);
+  }
+
+  return successResponse({ service });
 });
 
+// UPDATE SERVICE
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const { name, category, isActive } = await req.json();
 
-  const updateData = {};
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid service ID.", 400);
+  }
 
-  if (name !== undefined) updateData.name = name;
-  if (category !== undefined) updateData.category = category;
-  if (isActive !== undefined) updateData.isActive = isActive;
+  const body = await req.json();
+
+  const updateData = pickAllowedFields(body, ["name", "category", "isActive"]);
+
+  if (Object.keys(updateData).length === 0) {
+    return errorResponse("No valid fields provided for update.", 400);
+  }
 
   const service = await Service.findByIdAndUpdate(id, updateData, {
     new: true,
@@ -36,30 +42,27 @@ export const PATCH = apiHandler(async (req, { params }) => {
   });
 
   if (!service) {
-    return NextResponse.json(
-      { message: "Service not found." },
-      { status: 404 },
-    );
+    return errorResponse("Service not found.", 404);
   }
 
-  return NextResponse.json({
-    status: "success",
-    service,
-  });
+  return successResponse({ service });
 });
 
-export const DELETE = apiHandler(async (_, { params }) => {
+// DELETE SERVICE
+export const DELETE = apiHandler(async (req, { params }) => {
   const { id } = await params;
+
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid service ID.", 400);
+  }
 
   const service = await Service.findByIdAndDelete(id);
 
   if (!service) {
-    return NextResponse.json(
-      { message: "Service not found." },
-      { status: 404 },
-    );
+    return errorResponse("Service not found.", 404);
   }
-  return NextResponse.json({
-    status: "success",
+
+  return successResponse({
+    message: "Service deleted successfully.",
   });
 });

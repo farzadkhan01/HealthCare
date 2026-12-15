@@ -1,41 +1,42 @@
-import { NextResponse } from "next/server";
+import apiHandler from "@/app/libs/apiHandler";
+import { errorResponse, successResponse } from "@/app/libs/apiResponse";
+import { pickAllowedFields } from "@/app/libs/validators";
 import User from "@/app/models/User";
 import bcrypt from "bcryptjs";
-import apiHandler from "@/app/libs/apiHandler";
 
 export const POST = apiHandler(async (req) => {
-  const { name, email, password, phone, role } = await req.json();
+  const body = await req.json();
 
-  // Validate required fields
+  const userData = pickAllowedFields(body, [
+    "name",
+    "email",
+    "password",
+    "phone",
+    "role",
+  ]);
+
+  const { name, email, password, phone, role } = userData;
+
   if (!name || !email || !password || !phone || !role) {
-    return NextResponse.json(
-      { message: "Please Provide all required fields." },
-      { status: 400 },
-    );
+    return errorResponse("Please provide all required fields.", 400);
   }
 
-  // Check if email already exists
-  const existingUser = await User.findOne({ email });
-  if (existingUser) {
-    return NextResponse.json(
-      { message: "Email already Exist." },
-      { status: 409 },
-    );
+  // Prevent public admin registration
+  const allowedRoles = ["patient", "hospital", "professional", "laboratory"];
+
+  if (!allowedRoles.includes(role)) {
+    return errorResponse("Invalid registration role.", 400);
   }
 
-  // Hash password
   const hashedPassword = await bcrypt.hash(password, 12);
+
   const user = await User.create({
-    name,
-    email,
+    ...userData,
     password: hashedPassword,
-    phone,
-    role,
   });
 
-  return NextResponse.json(
+  return successResponse(
     {
-      status: "success",
       message: "User registered successfully.",
       user: {
         id: user._id,
@@ -45,6 +46,6 @@ export const POST = apiHandler(async (req) => {
         role: user.role,
       },
     },
-    { status: 201 },
+    201,
   );
 });

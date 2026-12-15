@@ -16,6 +16,7 @@ const LaboratorySchema = new mongoose.Schema(
     address: {
       type: String,
       required: [true, "Please provide laboratory address"],
+      trim: true,
     },
     verificationStatus: {
       type: String,
@@ -23,6 +24,7 @@ const LaboratorySchema = new mongoose.Schema(
         values: ["pending", "approved", "rejected"],
         message: "Please provide correct verification status",
       },
+      default: "pending",
     },
   },
   {

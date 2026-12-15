@@ -1,92 +1,75 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
 import Booking from "@/app/models/Booking";
+import { successResponse, errorResponse } from "@/app/libs/apiResponse";
+import { isValidObjectId, pickAllowedFields } from "@/app/libs/validators";
+import { populateBooking } from "@/app/libs/bookingQueries";
 
+// GET single booking
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const booking = await Booking.findById(id).populate([
-    { path: "patient", select: "name email" },
-    {
-      path: "professional",
-      populate: {
-        path: "user",
-        select: "name email",
-      },
-    },
-    { path: "hospital", select: "name address" },
-    { path: "laboratory", select: "name address" },
-    { path: "service", select: "name category" },
-  ]);
-
-  if (!booking) {
-    return NextResponse.json(
-      { message: "Booking not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid booking ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    booking,
-  });
+  const booking = await populateBooking(Booking.findById(id)).lean();
+
+  if (!booking) {
+    return errorResponse("Booking not found.", 404);
+  }
+
+  return successResponse({ booking });
 });
 
+// UPDATE booking
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
 
-  const { bookingDate, address, status } = await req.json();
-
-  const updateData = {};
-
-  if (bookingDate !== undefined) updateData.bookingDate = bookingDate;
-  if (address !== undefined) updateData.address = address;
-  if (status !== undefined) updateData.status = status;
-
-  const booking = await Booking.findByIdAndUpdate(id, updateData, {
-    new: true,
-    runValidators: true,
-  }).populate([
-    { path: "patient", select: "name email" },
-    {
-      path: "professional",
-      populate: {
-        path: "user",
-        select: "name email",
-      },
-    },
-    { path: "hospital", select: "name address" },
-    { path: "laboratory", select: "name address" },
-    { path: "service", select: "name category" },
-  ]);
-
-  if (!booking) {
-    return NextResponse.json(
-      { message: "Booking not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid booking ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    booking,
-  });
+  const body = await req.json();
+
+  const updateData = pickAllowedFields(body, [
+    "bookingDate",
+    "address",
+    "status",
+  ]);
+
+  if (Object.keys(updateData).length === 0) {
+    return errorResponse("Please provide valid fields to update.", 400);
+  }
+
+  const booking = await populateBooking(
+    Booking.findByIdAndUpdate(id, updateData, {
+      new: true,
+      runValidators: true,
+    }),
+  );
+
+  if (!booking) {
+    return errorResponse("Booking not found.", 404);
+  }
+
+  return successResponse({ booking });
 });
 
+// DELETE booking
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
+
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid booking ID.", 400);
+  }
 
   const booking = await Booking.findByIdAndDelete(id);
 
   if (!booking) {
-    return NextResponse.json(
-      { message: "Booking not found." },
-      { status: 404 },
-    );
+    return errorResponse("Booking not found.", 404);
   }
 
-  return NextResponse.json({
-    status: "success",
+  return successResponse({
     message: "Booking deleted successfully.",
   });
 });

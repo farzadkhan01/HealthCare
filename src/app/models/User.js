@@ -22,15 +22,15 @@ const UserSchema = new mongoose.Schema(
     phone: {
       type: String,
       required: [true, "A user must have a phone number!"],
+      trim: true,
     },
     role: {
       type: String,
       enum: {
         values: ["patient", "hospital", "professional", "laboratory"],
-        message:
-          "Role must be patient, hospital, professional, laboratory or admin",
+        message: "Role must be patient, hospital, professional, or laboratory.",
       },
-      required: true,
+      required: [true, "Please provide a user role."],
     },
   },
   {

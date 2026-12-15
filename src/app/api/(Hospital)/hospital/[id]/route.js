@@ -1,78 +1,73 @@
 import apiHandler from "@/app/libs/apiHandler";
-import { NextResponse } from "next/server";
+import { errorResponse, successResponse } from "@/app/libs/apiResponse";
+import { isValidObjectId, pickAllowedFields } from "@/app/libs/validators";
 import Hospital from "@/app/models/Hospital";
 
-async function populateValues(query) {
-  return query.populate({
-    path: "user",
-    select: "name email",
-  });
-}
-
-// GET single hospital
+// GET SINGLE HOSPITAL
 export const GET = apiHandler(async (_, { params }) => {
   const { id } = await params;
 
-  const hospital = await populateValues(Hospital.findById(id));
-
-  if (!hospital) {
-    return NextResponse.json(
-      { message: "Hospital not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid hospital ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    hospital,
-  });
+  const hospital = await Hospital.findById(id)
+    .populate({ path: "user", select: "name email" })
+    .lean();
+
+  if (!hospital) {
+    return errorResponse("Hospital not found.", 404);
+  }
+
+  return successResponse({ hospital });
 });
 
-// UPDATE hospital
+// UPDATE HOSPITAL
 export const PATCH = apiHandler(async (req, { params }) => {
   const { id } = await params;
-  const { name, address } = await req.json();
 
-  const updateData = {};
-
-  if (name !== undefined) updateData.name = name;
-  if (address !== undefined) updateData.address = address;
-
-  const hospital = await populateValues(
-    Hospital.findByIdAndUpdate(id, updateData, {
-      new: true,
-      runValidators: true,
-    }),
-  );
-
-  if (!hospital) {
-    return NextResponse.json(
-      { message: "Hospital not found." },
-      { status: 404 },
-    );
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid hospital ID.", 400);
   }
 
-  return NextResponse.json({
-    status: "success",
-    hospital,
+  const body = await req.json();
+
+  const updateData = pickAllowedFields(body, ["name", "address"]);
+
+  if (Object.keys(updateData).length === 0) {
+    return errorResponse("No valid fields provided for update.", 400);
+  }
+
+  const hospital = await Hospital.findByIdAndUpdate(id, updateData, {
+    new: true,
+    runValidators: true,
+  }).populate({
+    path: "user",
+    select: "name email",
   });
+
+  if (!hospital) {
+    return errorResponse("Hospital not found.", 404);
+  }
+
+  return successResponse({ hospital });
 });
 
-// DELETE hospital
+// DELETE HOSPITAL
 export const DELETE = apiHandler(async (_, { params }) => {
   const { id } = await params;
+
+  if (!isValidObjectId(id)) {
+    return errorResponse("Invalid hospital ID.", 400);
+  }
 
   const hospital = await Hospital.findByIdAndDelete(id);
 
   if (!hospital) {
-    return NextResponse.json(
-      { message: "Hospital not found." },
-      { status: 404 },
-    );
+    return errorResponse("Hospital not found.", 404);
   }
 
-  return NextResponse.json({
-    status: "success",
+  return successResponse({
     message: "Hospital deleted successfully.",
   });
 });

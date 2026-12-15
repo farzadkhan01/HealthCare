@@ -1,33 +1,25 @@
-import { NextResponse } from "next/server";
 import apiHandler from "@/app/libs/apiHandler";
+import { errorResponse, successResponse } from "@/app/libs/apiResponse";
+import { pickAllowedFields } from "@/app/libs/validators";
 import Hospital from "@/app/models/Hospital";
 
 export const POST = apiHandler(async (req) => {
-  const { user, name, address } = await req.json();
+  const body = await req.json();
+
+  const hospitalData = pickAllowedFields(body, ["user", "name", "address"]);
+
+  const { user, name, address } = hospitalData;
 
   if (!user || !name || !address) {
-    return NextResponse.json(
-      { message: "Please provide all required fields." },
-      { status: 400 },
-    );
+    return errorResponse("Please provide all required fields.", 400);
   }
 
-  const hospital = await Hospital.create({
-    user,
-    name,
-    address,
-  });
+  const hospital = await Hospital.create(hospitalData);
 
   await hospital.populate({
     path: "user",
     select: "name email",
   });
 
-  return NextResponse.json(
-    {
-      status: "success",
-      hospital,
-    },
-    { status: 201 },
-  );
+  return successResponse({ hospital }, 201);
 });
