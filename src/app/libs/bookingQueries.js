@@ -1,13 +1,13 @@
 export const bookingPopulateFields = [
   {
     path: "patient",
-    select: "name email",
+    select: "name",
   },
   {
     path: "professional",
     populate: {
       path: "user",
-      select: "name email",
+      select: "name",
     },
   },
   {

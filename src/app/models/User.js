@@ -27,8 +27,9 @@ const UserSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: ["patient", "hospital", "professional", "laboratory"],
-        message: "Role must be patient, hospital, professional, or laboratory.",
+        values: ["patient", "hospital", "professional", "laboratory", "admin"],
+        message:
+          "Role must be patient, hospital, professional, laboratory, or admin.",
       },
       required: [true, "Please provide a user role."],
     },

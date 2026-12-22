@@ -3,9 +3,9 @@ import { populateProfessional } from "@/app/libs/professionalQuaries";
 import Professional from "@/app/models/Professional";
 import { successResponse } from "@/app/libs/apiResponse";
 
-export const GET = apiHandler(async (req) => {
+export const GET = apiHandler(async () => {
   const professionals = await populateProfessional(
-    Professional.find({}),
+    Professional.find({ verificationStatus: "approved" }),
   ).lean();
 
   return successResponse({

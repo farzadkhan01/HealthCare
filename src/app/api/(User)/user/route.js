@@ -4,6 +4,8 @@ import { pickAllowedFields } from "@/app/libs/validators";
 import User from "@/app/models/User";
 import bcrypt from "bcryptjs";
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const POST = apiHandler(async (req) => {
   const body = await req.json();
 
@@ -15,10 +17,30 @@ export const POST = apiHandler(async (req) => {
     "role",
   ]);
 
-  const { name, email, password, phone, role } = userData;
+  const name = typeof userData.name === "string" ? userData.name.trim() : "";
+  const email =
+    typeof userData.email === "string"
+      ? userData.email.trim().toLowerCase()
+      : "";
+  const phone = typeof userData.phone === "string" ? userData.phone.trim() : "";
+  const password =
+    typeof userData.password === "string" ? userData.password : "";
+  const role = userData.role;
 
   if (!name || !email || !password || !phone || !role) {
     return errorResponse("Please provide all required fields.", 400);
+  }
+
+  if (!EMAIL_REGEX.test(email)) {
+    return errorResponse("Please provide a valid email address.", 400);
+  }
+
+  const passwordBytes = Buffer.byteLength(password, "utf8");
+  if (password.length < 8 || passwordBytes > 72) {
+    return errorResponse(
+      "Password must be at least 8 characters and at most 72 bytes.",
+      400,
+    );
   }
 
   // Prevent public admin registration
@@ -31,7 +53,10 @@ export const POST = apiHandler(async (req) => {
   const hashedPassword = await bcrypt.hash(password, 12);
 
   const user = await User.create({
-    ...userData,
+    name,
+    email,
+    phone,
+    role,
     password: hashedPassword,
   });
 
