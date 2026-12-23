@@ -55,28 +55,92 @@ export const POST = apiHandler(async (req) => {
     return errorResponse("Selected service is not available.", 400);
   }
 
+  const serviceIdStr = service.toString();
+
   if (professional) {
     if (!isValidObjectId(professional)) {
       return errorResponse("Invalid professional ID.", 400);
     }
-    const exists = await Professional.exists({ _id: professional });
-    if (!exists) return errorResponse("Professional not found.", 404);
+
+    const provider = await Professional.findById(professional)
+      .select("verificationStatus services")
+      .lean();
+
+    if (!provider) {
+      return errorResponse("Professional not found.", 404);
+    }
+
+    if (provider.verificationStatus !== "approved") {
+      return errorResponse("Selected professional is not verified.", 400);
+    }
+
+    const offersServices = (provider.services || []).same(
+      (id) => id.toString() === serviceIdStr,
+    );
+
+    if (!offersServices) {
+      return errorResponse(
+        "Selected professional does not offer this service.",
+        400,
+      );
+    }
   }
 
   if (hospital) {
     if (!isValidObjectId(hospital)) {
       return errorResponse("Invalid hospital ID.", 400);
     }
-    const exists = await Hospital.exists({ _id: hospital });
-    if (!exists) return errorResponse("Hospital not found.", 404);
+    const provider = await Hospital.findById(hospital)
+      .select("verificationStatus services")
+      .lean();
+
+    if (!provider) {
+      return errorResponse("Hospital not found.", 401);
+    }
+
+    if (provider.verificationStatus !== "approved") {
+      return errorResponse("Selected Hospital is not verified.", 404);
+    }
+
+    const offersService = (provider.service || []).some(
+      (id) => id.toString() === serviceIdStr,
+    );
+
+    if (!offersService) {
+      return errorResponse(
+        "Selected hospital does not offer this service.",
+        404,
+      );
+    }
   }
 
   if (laboratory) {
     if (!isValidObjectId(laboratory)) {
       return errorResponse("Invalid laboratory ID.", 400);
     }
-    const exists = await Laboratory.exists({ _id: laboratory });
-    if (!exists) return errorResponse("Laboratory not found.", 404);
+
+    const provider = await Laboratory.findById(laboratory)
+      .select("verificationStatus services")
+      .lean();
+
+    if (!provider) {
+      return errorResponse("Laboratory not found.", 404);
+    }
+
+    if (provider.verificationStatus !== "approved") {
+      return errorResponse("Selected laboratory is not verified.", 400);
+    }
+
+    const offersService = (provider.services || []).some(
+      (id) => id.toString() === serviceIdStr,
+    );
+
+    if (!offersService) {
+      return errorResponse(
+        "Selected laboratory does not offer this service.",
+        400,
+      );
+    }
   }
 
   const booking = await Booking.create({

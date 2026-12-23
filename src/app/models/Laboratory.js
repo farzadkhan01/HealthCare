@@ -18,6 +18,12 @@ const LaboratorySchema = new mongoose.Schema(
       required: [true, "Please provide laboratory address"],
       trim: true,
     },
+    services: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Service",
+      },
+    ],
     verificationStatus: {
       type: String,
       enum: {

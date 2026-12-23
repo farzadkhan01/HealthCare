@@ -18,6 +18,12 @@ const HospitalSchema = new mongoose.Schema(
       required: [true, "Please provide hospital location"],
       trim: true,
     },
+    services: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Service",
+      },
+    ],
     verificationStatus: {
       type: String,
       enum: {
