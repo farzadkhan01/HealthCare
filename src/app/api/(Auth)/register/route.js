@@ -2,26 +2,27 @@ import apiHandler from "@/app/libs/apiHandler";
 import { errorResponse, successResponse } from "@/app/libs/apiResponse";
 import User from "@/app/models/User";
 import bcrypt from "bcryptjs";
+import { enforceModelRateLimit } from "@/app/libs/rateLimit";
 
 const allowedRoles = ["patient", "professional", "hospital", "laboratory"];
 const MAX_BCRYPT_BYTES = 72;
 
 export const POST = apiHandler(async (req) => {
+  const limited = enforceModelRateLimit(req, "auth");
+  if (limited) return limited;
+
   const body = await req.json();
 
-  // Ensure request body is an object
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return errorResponse("Invalid request body", 400);
+    return errorResponse("Invalid request body.", 400);
   }
 
   const { name, email, phone, password, role } = body;
 
-  // Validate required fields
   if (!name || !email || !password || !phone || !role) {
     return errorResponse("All fields are required.", 400);
   }
 
-  // Validate fiest Types
   if (
     typeof name !== "string" ||
     typeof email !== "string" ||
@@ -29,58 +30,49 @@ export const POST = apiHandler(async (req) => {
     typeof phone !== "string" ||
     typeof role !== "string"
   ) {
-    return errorResponse("Invalid field vlaues.", 400);
+    return errorResponse("Invalid field values.", 400);
   }
 
-  // Normalize inputs
-  const normalizeName = name.trim();
-  const normalizeEmail = email.trim().toLocaleLowerCase();
-  const normalizePhone = phone.trim();
+  const normalizedName = name.trim();
+  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedPhone = phone.trim();
 
-  // Validate Empty String
-  if (!normalizeName || !normalizeEmail || !normalizePhone) {
+  if (!normalizedName || !normalizedEmail || !normalizedPhone) {
     return errorResponse("Fields cannot be empty.", 400);
   }
 
-  // Basic Email Validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-  if (!emailRegex.test(normalizeEmail)) {
-    return errorResponse("Please provide a vlaid email address.", 400);
+  if (!emailRegex.test(normalizedEmail)) {
+    return errorResponse("Please provide a valid email address.", 400);
   }
 
-  if (typeof password !== "string") {
-    return errorResponse("Password must be a string", 400);
-  }
-
-  // Validate password length
   if (password.length < 8) {
     return errorResponse("Password must be at least 8 characters long.", 400);
   }
 
-  // bcrypt supports a maximum of 72 bytes
   if (Buffer.byteLength(password, "utf8") > MAX_BCRYPT_BYTES) {
-    return errorResponse("Password is to long", 400);
+    return errorResponse("Password is too long.", 400);
   }
 
-  // Never allow public admin registeration
   if (!allowedRoles.includes(role)) {
-    return errorResponse("Invalid registeration role.", 400);
+    return errorResponse("Invalid registration role.", 400);
   }
 
-  // hash password
+  const existingUser = await User.exists({ email: normalizedEmail });
+  if (existingUser) {
+    return errorResponse("An account with this email already exists.", 409);
+  }
+
   const hashedPassword = await bcrypt.hash(password, 12);
 
-  // create User
   const user = await User.create({
-    name: normalizeName,
-    email: normalizeEmail,
+    name: normalizedName,
+    email: normalizedEmail,
     password: hashedPassword,
-    phone: normalizePhone,
+    phone: normalizedPhone,
     role,
   });
 
-  // Return only safe user information
   return successResponse(
     {
       user: {

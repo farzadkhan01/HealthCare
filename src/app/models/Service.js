@@ -13,6 +13,11 @@ const ServiceSchema = new mongoose.Schema(
       required: [true, "Please define category."],
       trim: true,
     },
+    description: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     isActive: {
       type: Boolean,
       default: true,
