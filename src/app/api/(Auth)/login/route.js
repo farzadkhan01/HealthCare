@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import User from "@/app/models/User";
 import apiHandler from "@/app/libs/apiHandler";
@@ -6,11 +7,31 @@ import { createSession } from "@/app/libs/session";
 import { setSessionCookie } from "@/app/libs/authCookies";
 import { enforceModelRateLimit } from "@/app/libs/rateLimit";
 
+const MAX_EMAIL_LENGTH = 254;
+const MAX_BCRYPT_BYTES = 72;
+const BCRYPT_ROUNDS = 12;
+
+function getDummyPasswordHash() {
+  if (!globalThis.__dummyPasswordHashPromise) {
+    const randomValue = crypto.randomBytes(24).toString("hex");
+    globalThis.__dummyPasswordHashPromise = bcrypt.hash(
+      randomValue,
+      BCRYPT_ROUNDS,
+    );
+  }
+  return globalThis.__dummyPasswordHashPromise;
+}
+
 export const POST = apiHandler(async (req) => {
   const limited = enforceModelRateLimit(req, "auth");
   if (limited) return limited;
 
-  const body = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return errorResponse("Invalid JSON request body.", 400);
+  }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return errorResponse("Invalid request body.", 400);
@@ -29,11 +50,20 @@ export const POST = apiHandler(async (req) => {
 
   const normalizedEmail = email.trim().toLowerCase();
 
+  if (
+    normalizedEmail.length > MAX_EMAIL_LENGTH ||
+    Buffer.byteLength(password, "utf8") > MAX_BCRYPT_BYTES
+  ) {
+    return errorResponse("Invalid email or password.", 401);
+  }
+
   const user = await User.findOne({ email: normalizedEmail }).select(
     "+password",
   );
 
   if (!user) {
+    const dummyHash = await getDummyPasswordHash();
+    await bcrypt.compare(password, dummyHash);
     return errorResponse("Invalid email or password.", 401);
   }
 
@@ -56,6 +86,7 @@ export const POST = apiHandler(async (req) => {
     },
   });
 
+  response.headers.set("Cache-Control", "no-store");
   setSessionCookie(response, token, expiresAt);
 
   return response;

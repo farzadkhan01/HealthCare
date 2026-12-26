@@ -14,8 +14,8 @@ export const GET = apiHandler(async (req) => {
 
   const { searchParams } = new URL(req.url);
   const professional = searchParams.get("professional");
-  const minRatingRaw = searchParams.get("minRating");
-  const maxRatingRaw = searchParams.get("maxRating");
+  const minRatingRaw = searchParams.get("minRating")?.trim() ?? "";
+  const maxRatingRaw = searchParams.get("maxRating")?.trim() ?? "";
 
   const filter = {};
 
@@ -26,22 +26,33 @@ export const GET = apiHandler(async (req) => {
     filter.professional = professional;
   }
 
-  if (minRatingRaw !== null || maxRatingRaw !== null) {
-    const ratingFilter = {};
-    if (minRatingRaw !== null && minRatingRaw !== "") {
-      const minRating = Number(minRatingRaw);
-      if (!Number.isFinite(minRating) || minRating < 1 || minRating > 5) {
-        return errorResponse("Invalid minRating filter.", 400);
-      }
-      ratingFilter.$gte = minRating;
+  const ratingFilter = {};
+
+  if (minRatingRaw !== "") {
+    const minRating = Number(minRatingRaw);
+    if (!Number.isFinite(minRating) || minRating < 1 || minRating > 5) {
+      return errorResponse("Invalid minRating filter.", 400);
     }
-    if (maxRatingRaw !== null && maxRatingRaw !== "") {
-      const maxRating = Number(maxRatingRaw);
-      if (!Number.isFinite(maxRating) || maxRating < 1 || maxRating > 5) {
-        return errorResponse("Invalid maxRating filter.", 400);
-      }
-      ratingFilter.$lte = maxRating;
+    ratingFilter.$gte = minRating;
+  }
+
+  if (maxRatingRaw !== "") {
+    const maxRating = Number(maxRatingRaw);
+    if (!Number.isFinite(maxRating) || maxRating < 1 || maxRating > 5) {
+      return errorResponse("Invalid maxRating filter.", 400);
     }
+    ratingFilter.$lte = maxRating;
+  }
+
+  if (
+    ratingFilter.$gte !== undefined &&
+    ratingFilter.$lte !== undefined &&
+    ratingFilter.$gte > ratingFilter.$lte
+  ) {
+    return errorResponse("minRating cannot be greater than maxRating.", 400);
+  }
+
+  if (Object.keys(ratingFilter).length > 0) {
     filter.rating = ratingFilter;
   }
 
@@ -51,7 +62,11 @@ export const GET = apiHandler(async (req) => {
   const [total, reviews] = await Promise.all([
     Review.countDocuments(filter),
     populateReview(
-      Review.find(filter).sort(sort).skip(skip).limit(limit),
+      Review.find(filter)
+        .select("patient professional booking rating comment createdAt")
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
     ).lean(),
   ]);
 

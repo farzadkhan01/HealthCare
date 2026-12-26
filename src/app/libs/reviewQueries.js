@@ -1,3 +1,8 @@
+import "@/app/models/User";
+import "@/app/models/Professional";
+import "@/app/models/Service";
+import "@/app/models/Booking";
+
 export const reviewPopulateFields = [
   {
     path: "patient",
@@ -5,15 +10,16 @@ export const reviewPopulateFields = [
   },
   {
     path: "professional",
-    select: "qualification experience user services",
+    select: "specialization qualification experience user services",
     populate: [
       {
         path: "user",
-        select: "name",
+        select: "name -_id",
       },
       {
         path: "services",
         select: "name category",
+        match: { isActive: true },
       },
     ],
   },

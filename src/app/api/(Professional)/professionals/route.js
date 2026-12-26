@@ -12,6 +12,8 @@ import {
 import { enforceModelRateLimit } from "@/app/libs/rateLimit";
 import { populateProfessional } from "@/app/libs/professionalQuaries";
 
+const MAX_SEARCH_LENGTH = 100;
+
 export const GET = apiHandler(async (req) => {
   const limited = enforceModelRateLimit(req, "professionals");
   if (limited) return limited;
@@ -39,6 +41,12 @@ export const GET = apiHandler(async (req) => {
   }
 
   if (search) {
+    if (search.length > MAX_SEARCH_LENGTH) {
+      return errorResponse(
+        `Search query cannot exceed ${MAX_SEARCH_LENGTH} characters.`,
+        400,
+      );
+    }
     const rx = new RegExp(escapeRegex(search), "i");
     filter.$or = [{ specialization: rx }, { qualification: rx }];
   }
@@ -53,7 +61,13 @@ export const GET = apiHandler(async (req) => {
   const [total, professionals] = await Promise.all([
     Professional.countDocuments(filter),
     populateProfessional(
-      Professional.find(filter).sort(sort).skip(skip).limit(limit),
+      Professional.find(filter)
+        .select(
+          "user specialization qualification experience services verificationStatus createdAt",
+        )
+        .sort(sort)
+        .skip(skip)
+        .limit(limit),
     ).lean(),
   ]);
 

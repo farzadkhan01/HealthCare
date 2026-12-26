@@ -1,6 +1,5 @@
 import { getSessionCookie } from "./authCookies";
 import { validateSession } from "./session";
-import { errorResponse } from "./apiResponse";
 
 export const getCurrentUser = async (req) => {
   // Read session token from cookie
@@ -17,6 +16,6 @@ export const getCurrentUser = async (req) => {
     return null;
   }
 
-  // Return authenticated User
+  // Return authenticated user
   return session.user;
 };

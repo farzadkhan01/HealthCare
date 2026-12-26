@@ -7,16 +7,19 @@ const ServiceSchema = new mongoose.Schema(
       required: [true, "Service must have a name."],
       trim: true,
       unique: true,
+      maxlength: 160,
     },
     category: {
       type: String,
       required: [true, "Please define category."],
       trim: true,
+      maxlength: 100,
     },
     description: {
       type: String,
       trim: true,
       default: "",
+      maxlength: 1000,
     },
     isActive: {
       type: Boolean,
@@ -25,6 +28,8 @@ const ServiceSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+ServiceSchema.index({ isActive: 1, name: 1 });
 
 const Service =
   mongoose.models.Service || mongoose.model("Service", ServiceSchema);

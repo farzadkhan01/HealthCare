@@ -6,6 +6,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [true, "A user must have name!"],
       trim: true,
+      maxlength: 120,
     },
     email: {
       type: String,
@@ -13,6 +14,8 @@ const UserSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      maxlength: 254,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please provide a valid email."],
     },
     password: {
       type: String,
@@ -23,6 +26,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [true, "A user must have a phone number!"],
       trim: true,
+      maxlength: 30,
     },
     role: {
       type: String,
@@ -38,6 +42,8 @@ const UserSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+UserSchema.index({ role: 1, createdAt: -1 });
 
 const User = mongoose.models.User || mongoose.model("User", UserSchema);
 export default User;

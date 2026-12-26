@@ -74,11 +74,11 @@ export const POST = apiHandler(async (req) => {
       return errorResponse("Selected professional is not verified.", 400);
     }
 
-    const offersServices = (provider.services || []).same(
+    const offersService = (provider.services || []).some(
       (id) => id.toString() === serviceIdStr,
     );
 
-    if (!offersServices) {
+    if (!offersService) {
       return errorResponse(
         "Selected professional does not offer this service.",
         400,
@@ -90,26 +90,27 @@ export const POST = apiHandler(async (req) => {
     if (!isValidObjectId(hospital)) {
       return errorResponse("Invalid hospital ID.", 400);
     }
+
     const provider = await Hospital.findById(hospital)
       .select("verificationStatus services")
       .lean();
 
     if (!provider) {
-      return errorResponse("Hospital not found.", 401);
+      return errorResponse("Hospital not found.", 404);
     }
 
     if (provider.verificationStatus !== "approved") {
-      return errorResponse("Selected Hospital is not verified.", 404);
+      return errorResponse("Selected hospital is not verified.", 400);
     }
 
-    const offersService = (provider.service || []).some(
+    const offersService = (provider.services || []).some(
       (id) => id.toString() === serviceIdStr,
     );
 
     if (!offersService) {
       return errorResponse(
         "Selected hospital does not offer this service.",
-        404,
+        400,
       );
     }
   }

@@ -1,18 +1,18 @@
 export const SESSION_COOKIE_NAME = "session";
 
-const cookieOptions = {
+const getCookieOptions = () => ({
   httpOnly: true,
-  secure: true,
+  secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
   path: "/",
-};
+});
 
 // Set the session cookie
 export const setSessionCookie = (response, token, expiresAt) => {
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: token,
-    ...cookieOptions,
+    ...getCookieOptions(),
     expires: expiresAt,
   });
 
@@ -29,8 +29,8 @@ export const clearSessionCookie = (response) => {
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: "",
-    ...cookieOptions,
-    expiresAt: new Date(0),
+    ...getCookieOptions(),
+    expires: new Date(0),
     maxAge: 0,
   });
 

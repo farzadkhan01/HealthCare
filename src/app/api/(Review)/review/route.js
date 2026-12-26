@@ -1,10 +1,15 @@
 import apiHandler from "@/app/libs/apiHandler";
+import "@/app/models/User";
+import "@/app/models/Professional";
 import Booking from "@/app/models/Booking";
 import Review from "@/app/models/Review";
 import { successResponse, errorResponse } from "@/app/libs/apiResponse";
 import { pickAllowedFields, isValidObjectId } from "@/app/libs/validators";
 import { reviewPopulateFields } from "@/app/libs/reviewQueries";
 import { getCurrentUser } from "@/app/libs/auth";
+import { enforceModelRateLimit } from "@/app/libs/rateLimit";
+
+const MAX_COMMENT_LENGTH = 1000;
 
 export const POST = apiHandler(async (req) => {
   const currentUser = await getCurrentUser(req);
@@ -17,20 +22,66 @@ export const POST = apiHandler(async (req) => {
     return errorResponse("Only patients can submit reviews.", 403);
   }
 
-  const body = await req.json();
+  const limited = enforceModelRateLimit(
+    req,
+    "reviews",
+    currentUser._id.toString(),
+  );
+  if (limited) return limited;
+
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return errorResponse("Invalid JSON request body.", 400);
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return errorResponse("Invalid request payload.", 400);
+  }
 
   const reviewData = pickAllowedFields(body, ["booking", "rating", "comment"]);
-  const { booking, rating } = reviewData;
+  const { booking, rating, comment } = reviewData;
 
   if (!booking || rating === undefined) {
     return errorResponse("Booking and rating are required.", 400);
   }
 
-  if (!isValidObjectId(booking)) {
+  if (typeof booking !== "string" || !isValidObjectId(booking)) {
     return errorResponse("Invalid booking ID.", 400);
   }
 
-  const existingBooking = await Booking.findById(booking);
+  const ratingNum = Number(rating);
+  if (
+    (typeof rating !== "number" && typeof rating !== "string") ||
+    rating === "" ||
+    !Number.isInteger(ratingNum) ||
+    ratingNum < 1 ||
+    ratingNum > 5
+  ) {
+    return errorResponse("Rating must be an integer between 1 and 5.", 400);
+  }
+
+  let sanitizedComment;
+  if (comment !== undefined && comment !== null) {
+    if (typeof comment !== "string") {
+      return errorResponse("Comment must be a string.", 400);
+    }
+    const trimmed = comment.trim();
+    if (trimmed.length > MAX_COMMENT_LENGTH) {
+      return errorResponse(
+        `Comment cannot exceed ${MAX_COMMENT_LENGTH} characters.`,
+        400,
+      );
+    }
+    if (trimmed.length > 0) {
+      sanitizedComment = trimmed;
+    }
+  }
+
+  const existingBooking = await Booking.findById(booking)
+    .select("patient status professional")
+    .lean();
 
   if (!existingBooking) {
     return errorResponse("Booking not found.", 404);
@@ -54,9 +105,11 @@ export const POST = apiHandler(async (req) => {
   }
 
   const review = await Review.create({
-    ...reviewData,
+    booking,
     patient: currentUser._id,
     professional: existingBooking.professional,
+    rating: ratingNum,
+    ...(sanitizedComment !== undefined ? { comment: sanitizedComment } : {}),
   });
 
   await review.populate(reviewPopulateFields);

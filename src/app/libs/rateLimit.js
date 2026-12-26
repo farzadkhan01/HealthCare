@@ -12,6 +12,7 @@ export const MODEL_RATE_LIMITS = {
   laboratories: { windowMs: 60_000, max: 60 },
   services: { windowMs: 60_000, max: 120 },
   admin: { windowMs: 60_000, max: 60 },
+  users: { windowMs: 60_000, max: 60 },
 };
 
 function getClientKey(req, userId) {

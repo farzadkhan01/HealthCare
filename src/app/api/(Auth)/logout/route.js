@@ -11,13 +11,18 @@ export const POST = apiHandler(async (req) => {
   const token = getSessionCookie(req);
 
   if (token) {
-    await deleteSession(token);
+    try {
+      await deleteSession(token);
+    } catch (err) {
+      console.error("Failed to delete session during logout:", err);
+    }
   }
 
   const response = successResponse({
     message: "Logout successful.",
   });
 
+  response.headers.set("Cache-Control", "no-store");
   clearSessionCookie(response);
 
   return response;

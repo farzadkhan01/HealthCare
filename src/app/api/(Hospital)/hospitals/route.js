@@ -3,11 +3,19 @@ import "@/app/models/Service";
 import Hospital from "@/app/models/Hospital";
 import { successResponse, errorResponse } from "@/app/libs/apiResponse";
 import { isValidObjectId } from "@/app/libs/validators";
-import { escapeRegex } from "@/app/libs/queryOptions";
-import { parsePagination } from "@/app/libs/queryOptions";
-import { parseSort } from "@/app/libs/queryOptions";
+import {
+  escapeRegex,
+  parsePagination,
+  parseSort,
+} from "@/app/libs/queryOptions";
+import { enforceModelRateLimit } from "@/app/libs/rateLimit";
+
+const MAX_SEARCH_LENGTH = 100;
 
 export const GET = apiHandler(async (req) => {
+  const limited = enforceModelRateLimit(req, "hospitals");
+  if (limited) return limited;
+
   const { searchParams } = new URL(req.url);
   const service = searchParams.get("service");
   const search = searchParams.get("search")?.trim();
@@ -22,6 +30,12 @@ export const GET = apiHandler(async (req) => {
   }
 
   if (search) {
+    if (search.length > MAX_SEARCH_LENGTH) {
+      return errorResponse(
+        `Search query cannot exceed ${MAX_SEARCH_LENGTH} characters.`,
+        400,
+      );
+    }
     const rx = new RegExp(escapeRegex(search), "i");
     filter.$or = [{ name: rx }, { address: rx }];
   }
@@ -36,7 +50,12 @@ export const GET = apiHandler(async (req) => {
   const [total, hospitals] = await Promise.all([
     Hospital.countDocuments(filter),
     Hospital.find(filter)
-      .populate({ path: "services", select: "name category" })
+      .select("name address services verificationStatus createdAt")
+      .populate({
+        path: "services",
+        select: "name category",
+        match: { isActive: true },
+      })
       .sort(sort)
       .skip(skip)
       .limit(limit)
